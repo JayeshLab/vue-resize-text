@@ -16,6 +16,29 @@ describe('v-resize-text', () => {
     inserted(div, {})
     expect(div.style.fontSize).toBe('16px')
   })
+  it('sizes a hidden element once it has a width', () => {
+    const original = window.ResizeObserver;
+    const div = document.createElement('div');
+    const disconnect = jest.fn();
+    let notify;
+    window.ResizeObserver = class {
+      constructor(callback) { notify = callback; }
+      observe() {}
+      disconnect() { disconnect(); }
+    };
+    try {
+      VueResizeText.inserted(div, {});
+      notify();
+      expect(disconnect).not.toHaveBeenCalled();
+      Object.defineProperty(div, 'clientWidth', { value: 400 });
+      notify();
+      expect(div.style.fontSize).toBe('40px');
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      VueResizeText.unbind(div);
+      window.ResizeObserver = original;
+    }
+  })
   it('should set to minFontSize for element if specified', (done) => {
     const component = {
       template: '<div v-resize-text="{ ratio: 2, minFontSize: \'30px\', maxFontSize: \'100px\'}"></div>',

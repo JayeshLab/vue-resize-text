@@ -44,8 +44,24 @@ export default {
       window.addEventListener("resize", el.__debounceHandler , { passive: true });
     }
     __onResize(el);
+
+    // A hidden parent can leave the element without a width at insertion.
+    if (!el.clientWidth && typeof window !== 'undefined' && window.ResizeObserver) {
+      const observer = new window.ResizeObserver(() => {
+        if (el.__initialResizeObserver !== observer || !el.clientWidth) return;
+        observer.disconnect();
+        delete el.__initialResizeObserver;
+        __onResize(el);
+      });
+      el.__initialResizeObserver = observer;
+      observer.observe(el);
+    }
   },
   unbind(el) {
+    if (el.__initialResizeObserver) {
+      el.__initialResizeObserver.disconnect();
+      delete el.__initialResizeObserver;
+    }
     if (typeof window !== 'undefined') {
       window.removeEventListener("resize", el.__debounceHandler, {
         passive: true
